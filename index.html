@@ -270,6 +270,7 @@ function nbSz(){try{const t=JSON.parse(localStorage.getItem('nbs')||'{}');return
 function nbSet(k,v){const t=nbSz();t[k]=Math.max(10,Math.min(60,+v||t[k]));try{localStorage.setItem('nbs',JSON.stringify(t))}catch(e){}}
 function lbx(){const t=LB.r||'prod',x=(S.r[t]||[])[LB.i]||{};
  if(t==='prod')return{p:x.p,l:x.l,lines:['Lotto: '+(x.l||''),'Data: '+fmt(x.d)]};
+ if(t==='abb'&&LB.j!=null&&(x.us||[])[LB.j]){const u=x.us[LB.j],L=[];if(x.lp)L.push('Lotto: '+x.lp);L.push('Abbattuto: '+fmt(x.d));L.push('Scongelato: '+fmt(u.d));L.push('Consumare entro: '+fmt(dAdd(u.d,+LB.sg||3)));return{p:x.p,l:x.lp||'',lines:L}}
  if(t==='abb'){const L=[],g=parseInt(x.gg);if(x.lp)L.push('Lotto: '+x.lp);L.push('Abbattuto: '+fmt(x.d));if(g&&x.d)L.push('Scad.: '+fmt(dAdd(x.d,g))+(x.cv?' ('+x.cv+')':''));return{p:x.p,l:x.lp||'',lines:L}}
  const L=x.l==='NA'?[]:['Lotto: '+(x.l||'—')];if(x.sc&&x.sc!=='NA')L.push('Scad.: '+fmt(x.sc));L.push('Aperto il: '+fmt(LB.od||TD));return{p:x.p,l:x.l,lines:L}}
 function nbCanvas(){const X=lbx(),z=nbSz(),W=Math.min(384,Math.floor(z.w)*8),H=Math.round(z.h*8),c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#000';g.textBaseline='top';
@@ -288,9 +289,11 @@ async function nbImg(){const c=nbCanvas(),x=lbx(),nm='Etichetta-'+String(x.p||'p
 const nbS={dev:null,ch:null,wait:null,rows:0,fail:0};
 async function nbPrint(){
  if(!navigator.bluetooth)return msg('Il Bluetooth del browser non c’è: apri l’app con Chrome su Android');
- let dev=nbS.dev;if(!dev){try{dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[NB.sv]})}catch(e){return msg(e.name==='NotFoundError'?'Nessuna stampante scelta':'Bluetooth: '+e.message)}nbS.dev=dev;dev.addEventListener('gattserverdisconnected',()=>{nbS.ch=null})}
+ const nbPick=async()=>{const d=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[NB.sv]});try{localStorage.setItem('nbid',d.id)}catch(e){}return d},nbL=d=>d.addEventListener('gattserverdisconnected',()=>{nbS.ch=null});
+ let dev=nbS.dev;if(!dev&&navigator.bluetooth.getDevices){try{const ds=await navigator.bluetooth.getDevices(),sid=localStorage.getItem('nbid');dev=ds.find(d=>d.id===sid)||ds.find(d=>/^(B1|NIIMBOT)/i.test(d.name||''))||null;if(dev){nbS.dev=dev;nbS.rem=1;nbL(dev)}}catch(e){dev=null}}
+ if(!dev){try{dev=await nbPick()}catch(e){return msg(e.name==='NotFoundError'?'Nessuna stampante scelta':'Bluetooth: '+e.message)}nbS.dev=dev;nbL(dev)}
  const lg=[],st=t=>{const e=$('#nbst');if(e)e.textContent=t+(lg.length&&/^(Non è andata|Etichetta ricevuta)/.test(t)?'\n\n'+lg.join('\n'):'')},sl=t=>new Promise(r=>setTimeout(r,t)),hx=a=>[...a].map(v=>v.toString(16).padStart(2,'0')).join(' '),md=nbMd();
- try{let ch=nbS.ch;if(!ch||!dev.gatt.connected){st('Mi collego alla stampante…');const sv=await(await dev.gatt.connect()).getPrimaryService(NB.sv);ch=await sv.getCharacteristic(NB.ch);await ch.startNotifications();ch.addEventListener('characteristicvaluechanged',ev=>{const v=ev.target.value,a=new Uint8Array(v.buffer.slice(v.byteOffset,v.byteOffset+v.byteLength));if(a[2]===0xD3){nbS.rows=a[4]*256+a[5]+1;return}if(nbS.wait)nbS.wait(a)});nbS.ch=ch}nbS.fail=0;nbS.rows=0;
+ try{let ch=nbS.ch;if(!ch||!dev.gatt.connected){st('Mi collego alla stampante…');let g;try{g=await dev.gatt.connect()}catch(e){if(!nbS.rem)throw e;nbS.rem=0;nbS.dev=null;st('Stampante salvata non trovata: scegline una');dev=await nbPick();nbS.dev=dev;nbL(dev);g=await dev.gatt.connect()}const sv=await g.getPrimaryService(NB.sv);ch=await sv.getCharacteristic(NB.ch);await ch.startNotifications();ch.addEventListener('characteristicvaluechanged',ev=>{const v=ev.target.value,a=new Uint8Array(v.buffer.slice(v.byteOffset,v.byteOffset+v.byteLength));if(a[2]===0xD3){nbS.rows=a[4]*256+a[5]+1;return}if(nbS.wait)nbS.wait(a)});nbS.ch=ch}nbS.fail=0;nbS.rows=0;
   const wr=ch.writeValueWithoutResponse?ch.writeValueWithoutResponse.bind(ch):ch.writeValue.bind(ch);
   const send=async b=>{for(let o=0;o<b.length;o+=20)await wr(b.slice(o,o+20))};
   const cmd=async(c,d,nome,q,L)=>{const p=new Promise(r=>{nbS.wait=r;setTimeout(()=>r(null),2500)});await send(nbPk(c,d));const r=await p;nbS.wait=null;if(!q)lg.push('0x'+c.toString(16)+' '+nome+' → '+(r?hx(r.slice(2,Math.min(r.length-3,L||16))):'nessuna risposta'));return r};
@@ -325,7 +328,7 @@ function openReg(id){if(!LO[id])tgl(id);$('#reg').scrollIntoView()}
 let UO=-1;
 const usT=x=>(x.us||[]).reduce((t,u)=>t+(+u.n||1),0);
 const abi=x=>' · vaschette '+(+x.nv)+' (usate '+usT(x)+', rimaste '+Math.max(0,(+x.nv)-usT(x))+')';
-const usDtl=(x,i)=>(x.us||[]).map((u,j)=>`<div><b>Utilizzo:</b> ${fmt(u.d)} – ${u.n} vaschett${+u.n===1?'a':'e'}${u.c==='scartata'?' – scartata':u.c?' – usata nella produzione '+E(u.c):''}${u.c?'':' · disponibile come ingrediente'} <button class="x" onclick="usDel(${i},${j})">Togli</button></div>`).join('');
+const usDtl=(x,i)=>(x.us||[]).map((u,j)=>`<div><b>Utilizzo:</b> ${fmt(u.d)} – ${u.n} vaschett${+u.n===1?'a':'e'}${u.c==='scartata'?' – scartata':u.c?' – usata nella produzione '+E(u.c):''}${u.c?'':' · disponibile come ingrediente'} <button class="x" onclick="labU(${i},${j})">Etichetta</button><button class="x" onclick="usDel(${i},${j})">Togli</button></div>`).join('');
 const usForm=i=>`<div class="dlb">Quando hai usato le vaschette?<label>Data di somministrazione<input id="u_d" type="date" value="${TD}"></label><label>Quante vaschette<input id="u_n" inputmode="numeric" value="1"></label><button class="x" onclick="usSave(${i})">Salva utilizzo</button><button class="x" onclick="UO=-1;refList()">Annulla</button></div>`;
 function uso(i){UO=UO===i?-1:i;refList()}
 function usSave(i){const x=S.r.abb[i],d=$('#u_d').value,n=Math.max(1,parseInt($('#u_n').value)||1);if(!d)return msg('Scegli la data');(x.us=x.us||[]).push({d,n});UO=-1;save();msg('Utilizzo registrato');render()}
@@ -363,8 +366,9 @@ function lbh(){const x=S.r.prod[LB.i],c=`<div class="lb"><b>${E(x.p)||'Prodotto'
  if(LB.f==='s')return{o:'70mm 37mm',m:'0',h:Array(n).fill(`<div class="lw">${c}</div>`).join('')};
  let h='';for(let k=0;k<n;k+=24)h+=`<div class="lw"><div class="lg">${Array(Math.min(24,n-k)).fill(c).join('')}</div></div>`;return{o:'A4 portrait',m:'8mm',h}}
 function lab(i){LB.r='prod';LB.i=i;lbv()}
-function labI(r,i){LB.r=r;LB.i=i;LB.od=TD;if(r==='abb')LB.n=+((S.r.abb||[])[i]||{}).nv||1;lbv()}
-function lbv(){const v=$('#vw');v.innerHTML=`<button class="b" onclick="this.parentNode.hidden=true">Chiudi</button><label>Copie<input type="number" min="1" max="99" value="${LB.n}" onchange="LB.n=this.value"></label>${(LB.r==='lot'||LB.r==='aut')?`<label>Data di apertura / travaso<input type="date" value="${LB.od||TD}" onchange="LB.od=this.value;lbv()"></label>`:''}${nbUi()}`;v.hidden=false}
+function labU(i,j){LB.r='abb';LB.i=i;LB.j=j;LB.n=1;LB.sg=LB.sg||3;LB.od=TD;lbv()}
+function labI(r,i){LB.j=null;LB.r=r;LB.i=i;LB.od=TD;if(r==='abb')LB.n=+((S.r.abb||[])[i]||{}).nv||1;lbv()}
+function lbv(){const v=$('#vw');v.innerHTML=`<button class="b" onclick="this.parentNode.hidden=true">Chiudi</button><label>Copie<input type="number" min="1" max="99" value="${LB.n}" onchange="LB.n=this.value"></label>${LB.r==='abb'&&LB.j!=null?`<label>Consumare entro (giorni dallo scongelamento)<input type="number" min="1" max="30" value="${LB.sg||3}" onchange="LB.sg=this.value;lbv()"></label>`:''}${(LB.r==='lot'||LB.r==='aut')?`<label>Data di apertura / travaso<input type="date" value="${LB.od||TD}" onchange="LB.od=this.value;lbv()"></label>`:''}${nbUi()}`;v.hidden=false}
 function lbp(){const s=lbh();$('#pr').innerHTML=s.h;$('#pg').textContent=`@page{size:${s.o};margin:${s.m}}`;setTimeout(()=>tp(lbd),60)}
 async function lbd(){const s=lbh(),x=S.r.prod[LB.i],z=t=>(t||'').replace(/[^\w]+/g,'-');try{const d=await claude.use('downloads');if(!d)throw 0;await d.save({filename:`Etichetta-${z(x.p)||'prodotto'}-${z(x.l)}.html`,data:`<!doctype html><meta charset="utf-8"><title>Etichetta</title><style>${PCSS}@page{size:${s.o};margin:${s.m}}body{margin:0}</style>${s.h}`});msg('Apri il file e stampa dal browser')}catch(e){msg('Download non disponibile qui')}}
 function tp(fb){let ok=0;const f=()=>ok=1;addEventListener('beforeprint',f,{once:true});try{window.print()}catch(e){}setTimeout(()=>{removeEventListener('beforeprint',f);if(!ok)fb()},900)}
