@@ -155,17 +155,17 @@ function gset(k,el){
 function allOk(){AR.forEach((a,i)=>gset('a'+i,{type:'checkbox',checked:true,dataset:{}}));render()}
 function ban(){const o=rec(),b=TK.filter(k=>bad(k,o[k]));$('#bn').innerHTML=b.length?`<b>Fuori soglia: ${b.map(k=>k+' '+o[k]+' °C').join(', ')}</b><br><button class="b" onclick="nc2('${b.join(',')}')">Apri non conformità</button>`:''}
 function nc2(ks){const o=rec();pre={d:`${V.m}-${V.d}`,a:'Temperatura fuori soglia: '+ks.split(',').map(k=>k+' '+o[k]+' °C').join(', '),z:'Verifica e ripristino della funzionalità come da procedura'};go('nc')}
-let PGR={},PGL={};try{PGL=JSON.parse(localStorage.getItem('pgl')||'{}')}catch(e){}
+let PGR={},PGL={},PGON=false;try{PGL=JSON.parse(localStorage.getItem('pgl')||'{}')}catch(e){}
 const pgN=r=>Math.max(1,Math.ceil(xr(r).length/r.n));
-const pgRng=(r,np)=>{const q=PGR[r.id]||{};let f=Math.max(1,Math.min(np,+q.f||1)),t=Math.max(1,Math.min(np,+q.t||np));if(f>t)f=t;return[f,t]};
+const pgRng=(r,np)=>{const q=PGON?(PGR[r.id]||{}):{};let f=Math.max(1,Math.min(np,+q.f||1)),t=Math.max(1,Math.min(np,+q.t||np));if(f>t)f=t;return[f,t]};
 const pgSfx=r=>{if(r.k==='g')return'';const np=pgN(r),[f,t]=pgRng(r,np);return f===1&&t===np?'':'-pag'+f+'-'+t};
 function pgMark(r){if(r.k==='g')return;const np=pgN(r),[,t]=pgRng(r,np);PGL[r.id]=t;try{localStorage.setItem('pgl',JSON.stringify(PGL))}catch(e){}pgUp(r)}
-function pgSet(id){const r=R.find(x=>x.id===id),np=pgN(r);PGR[id]={f:+$('#pgf').value||1,t:+$('#pgt').value||np};pgUp(r)}
-function pgAll(id){PGR[id]={};pgUp(R.find(x=>x.id===id))}
-function pgNew(id){const r=R.find(x=>x.id===id),np=pgN(r),l=+PGL[id]||0;if(l>=np)return msg('Non ci sono pagine nuove dopo la '+l);PGR[id]={f:l+1,t:np};pgUp(r)}
-function pgUp(r){const e=$('#pgs');if(e)e.outerHTML=pgUI(r)}
-const pgUI=r=>{if(r.k==='g')return'';const np=pgN(r),[f,t]=pgRng(r,np),l=+PGL[r.id]||0;return`<div id="pgs" class="dlb"><b>Pagine da stampare o condividere</b><br>La scheda ha ${np} ${np===1?'pagina':'pagine'} (${r.n} righe ciascuna, in ordine di data). Scegli quali:<br>Da <input type="number" id="pgf" min="1" max="${np}" value="${f}" style="width:70px" onchange="pgSet('${r.id}')"> a <input type="number" id="pgt" min="1" max="${np}" value="${t}" style="width:70px" onchange="pgSet('${r.id}')"><br><button class="x" onclick="pgAll('${r.id}')">Tutte</button><button class="x" onclick="pgNew('${r.id}')">Solo nuove</button>${l?`<br><small>Ultima pagina già stampata/condivisa: <b>${l}</b></small>`:''}</div>`};
-const pbtn=r=>pgUI(r)+`<h2>Scheda stampabile${r.k==='g'?' ('+MES[+V.m.slice(5)-1]+' '+V.m.slice(0,4)+')':''}</h2><button class="b o" onclick="vw('${r.id}')">Visualizza</button><button class="b" onclick="pr('${r.id}')">Stampa</button><button class="b o" onclick="shr('${r.id}')">Condividi</button><button class="b o" onclick="dl('${r.id}')">Scarica scheda</button>`;
+function pgSet(id){const r=R.find(x=>x.id===id),np=pgN(r);PGR[id]={f:+$('#pf_'+id).value||1,t:+$('#pt_'+id).value||np};sendView()}
+function pgAll(id){PGR[id]={};sendView()}
+function pgNew(id){const r=R.find(x=>x.id===id),np=pgN(r),l=+PGL[id]||0;if(l>=np)return msg('Non ci sono pagine nuove dopo la '+l);PGR[id]={f:l+1,t:np};sendView()}
+function pgUp(r){}
+const pgUI=r=>{if(r.k==='g')return'';PGON=true;const np=pgN(r),[f,t]=pgRng(r,np),l=+PGL[r.id]||0;PGON=false;return`<div class="pgs" style="margin:-4px 0 10px 28px;font-size:13px">Pagine (di ${np}): da <input type="number" id="pf_${r.id}" min="1" max="${np}" value="${f}" style="width:62px" onchange="pgSet('${r.id}')"> a <input type="number" id="pt_${r.id}" min="1" max="${np}" value="${t}" style="width:62px" onchange="pgSet('${r.id}')"> <button class="x" onclick="pgAll('${r.id}')">Tutte</button><button class="x" onclick="pgNew('${r.id}')">Solo nuove</button>${l?` <small>ultima già inviata: <b>${l}</b></small>`:''}</div>`};
+const pbtn=r=>`<h2>Scheda stampabile${r.k==='g'?' ('+MES[+V.m.slice(5)-1]+' '+V.m.slice(0,4)+')':''}</h2><button class="b o" onclick="vw('${r.id}')">Visualizza</button><button class="b" onclick="pr('${r.id}')">Stampa</button><button class="b o" onclick="shr('${r.id}')">Condividi</button><button class="b o" onclick="dl('${r.id}')">Scarica scheda</button>`;
 const PCSS='.pg{font:10px/1.2 Arial,sans-serif;color:#000;background:#fff;break-after:page;page-break-after:always}.pg:last-child{break-after:auto;page-break-after:auto}.hd{border:1px solid #000;margin-bottom:5mm}.h1{display:flex;justify-content:space-between;background:#dfe7f1;padding:1mm 2mm;font-size:12px;border-bottom:1px solid #000}.h2{text-align:center;font-weight:700;padding:1.2mm;font-size:13px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #000;padding:0 1mm;font-size:9.5px;text-align:center}th{background:#c9d6e6;padding:1.2mm}td{height:var(--rh,8mm)}.gd{font-size:10px;margin:4mm 0}.ft{display:flex;border:1px solid #000;margin-top:5mm;font-size:9px}.ft div{flex:1;padding:2mm;text-align:center}.lb{width:70mm;height:37mm;box-sizing:border-box;padding:3mm;display:flex;flex-direction:column;justify-content:center;gap:1.5mm;overflow:hidden;font:12px Arial,sans-serif;color:#000;background:#fff}.lb b{font-size:15px;line-height:1.15}.lg{display:grid;grid-template-columns:repeat(3,70mm)}.lg .lb{border:.2mm dashed #999}.lw{break-after:page;page-break-after:always}.lw:last-child{break-after:auto;page-break-after:auto}';
 document.head.append(Object.assign(document.createElement('style'),{textContent:PCSS}));
 function sheet(r){
@@ -339,7 +339,7 @@ function sendView(){SM=SM||V.m;const regs=R.filter(x=>x.k==='g'||x.k==='l');
  const pl=(n,u,m)=>n+' '+(n===1?u:m),cnt=x=>x.k==='g'?pl(Object.keys(((S.g[x.id]||{})[SM])||{}).length,'giorno','giorni'):pl((S.r[x.id]||[]).length,'registrazione','registrazioni');
  $('#app').innerHTML=`<p class="st" style="text-align:left">Scegli i registri da inviare: ognuno diventa un PDF e il telefono ti fa scegliere dove mandarli (WhatsApp, email, ecc.).</p>
 <label>Mese per temperature e sanificazioni<input type="month" value="${SM}" onchange="SM=this.value||SM;sendView()"></label>
-${regs.map(x=>`<label class="ck"><input type="checkbox" ${SEL[x.id]?'checked':''} onchange="SEL['${x.id}']=this.checked">${x.doc?'DOC '+x.doc+' · ':''}${E(x.t)} <small>(${cnt(x)})</small></label>`).join('')}
+${regs.map(x=>`<label class="ck"><input type="checkbox" ${SEL[x.id]?'checked':''} onchange="SEL['${x.id}']=this.checked">${x.doc?'DOC '+x.doc+' · ':''}${E(x.t)} <small>(${cnt(x)})</small></label>${x.k==='l'?pgUI(x):''}`).join('')}
 <button class="b o" onclick="selAll(true)">Seleziona tutti</button><button class="b o" onclick="selAll(false)">Nessuno</button><br><button class="b" onclick="shrMany()">Condividi selezionati</button>`}
 function selAll(v){R.forEach(x=>{if(x.k==='g'||x.k==='l')SEL[x.id]=v});sendView()}
 let RE=-1;
@@ -369,7 +369,7 @@ function lbp(){const s=lbh();$('#pr').innerHTML=s.h;$('#pg').textContent=`@page{
 async function lbd(){const s=lbh(),x=S.r.prod[LB.i],z=t=>(t||'').replace(/[^\w]+/g,'-');try{const d=await claude.use('downloads');if(!d)throw 0;await d.save({filename:`Etichetta-${z(x.p)||'prodotto'}-${z(x.l)}.html`,data:`<!doctype html><meta charset="utf-8"><title>Etichetta</title><style>${PCSS}@page{size:${s.o};margin:${s.m}}body{margin:0}</style>${s.h}`});msg('Apri il file e stampa dal browser')}catch(e){msg('Download non disponibile qui')}}
 function tp(fb){let ok=0;const f=()=>ok=1;addEventListener('beforeprint',f,{once:true});try{window.print()}catch(e){}setTimeout(()=>{removeEventListener('beforeprint',f);if(!ok)fb()},900)}
 function vw(id){const v=$('#vw');v.innerHTML='<button class="b" onclick="this.parentNode.hidden=true">Chiudi</button><div style="overflow-x:auto">'+sheet(R.find(x=>x.id===id)).h+'</div>';v.hidden=false;v.scrollTop=0}
-function pr(id){pgMark(R.find(x=>x.id===id));const s=sheet(R.find(x=>x.id===id));$('#pr').innerHTML=s.h;$('#pg').textContent=`@page{size:A4 ${s.o};margin:8mm}`;setTimeout(()=>tp(()=>dl(id)),60)}
+function pr(id){const s=sheet(R.find(x=>x.id===id));$('#pr').innerHTML=s.h;$('#pg').textContent=`@page{size:A4 ${s.o};margin:8mm}`;setTimeout(()=>tp(()=>dl(id)),60)}
 async function dl(id){
  const r=R.find(x=>x.id===id),s=sheet(r);
  try{const d=await claude.use('downloads');if(!d)throw 0;await d.save({filename:`Castellaccio-${r.doc?'DOC'+r.doc:r.id}${r.k==='g'?'-'+V.m:''}.html`,data:`<!doctype html><meta charset="utf-8"><title>${E(r.t)}</title><style>${PCSS}@page{size:A4 ${s.o};margin:8mm}body{margin:0}</style>${s.h}`});msg('Apri il file e stampa dal browser')}
@@ -462,16 +462,16 @@ async function mkpdf(r,name){
  return new File([await doc.save()],name,{type:'application/pdf'})}
 async function shrMany(){const ids=Object.keys(SEL).filter(k=>SEL[k]);if(!ids.length)return msg('Scegli almeno un registro');
  if(!window.PDFLib)return msg('Libreria PDF non caricata: riapri l’app con la connessione attiva');
- msg('Preparo '+ids.length+' PDF…');const files=[],keep=V.m;
- try{V.m=SM;for(const id of ids){const r=R.find(x=>x.id===id);files.push(await mkpdf(r,`Castellaccio-${r.doc?'DOC'+r.doc:r.id}${r.k==='g'?'-'+SM:''}${pgSfx(r)}.pdf`))}}catch(e){V.m=keep;return msg('Non sono riuscito a creare i PDF')}
- V.m=keep;
- try{if(navigator.canShare&&navigator.canShare({files}))await navigator.share({files,title:'Registri HACCP'});else files.forEach(f=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()})}
- catch(e){if(e.name!=='AbortError')msg('Condivisione non riuscita')}}
+ msg('Preparo '+ids.length+' PDF…');const files=[],keep=V.m;PGON=true;
+ try{V.m=SM;for(const id of ids){const r=R.find(x=>x.id===id);files.push(await mkpdf(r,`Castellaccio-${r.doc?'DOC'+r.doc:r.id}${r.k==='g'?'-'+SM:''}${pgSfx(r)}.pdf`))}}catch(e){V.m=keep;PGON=false;return msg('Non sono riuscito a creare i PDF')}
+ V.m=keep;const used=ids.map(i=>R.find(x=>x.id===i));
+ try{if(navigator.canShare&&navigator.canShare({files}))await navigator.share({files,title:'Registri HACCP'});else files.forEach(f=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()});used.forEach(pgMark);PGON=false;sendView()}
+ catch(e){PGON=false;if(e.name!=='AbortError')msg('Condivisione non riuscita')}}
 async function shr(id){
  if(!window.PDFLib)return msg('Libreria PDF non caricata: riapri l’app con la connessione attiva');
  const r=R.find(x=>x.id===id);msg('Preparo il PDF…');let f;
  try{f=await mkpdf(r,`Castellaccio-${r.doc?'DOC'+r.doc:r.id}${r.k==='g'?'-'+V.m:''}${pgSfx(r)}.pdf`)}catch(e){return msg('Non sono riuscito a creare il PDF')}
- try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:r.t});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}pgMark(r)}
+ try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:r.t});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}}
  catch(e){if(e.name!=='AbortError')msg('Condivisione non riuscita')}}
 </script>
 <script type="module">
