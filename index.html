@@ -36,7 +36,7 @@ h2{font-size:15px;margin:18px 0 6px}
 #spl{position:fixed;inset:0;z-index:99;background:#1f3b63;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .5s;text-align:center;padding:20px}#spl b{font-size:22px;letter-spacing:.5px}#spl span{font-size:16px;opacity:.9}
 #vw{position:fixed;inset:0;z-index:9;overflow:auto;background:var(--bg);padding:calc(8px + env(safe-area-inset-top,0px)) 10px calc(8px + env(safe-area-inset-bottom,0px))}#vw[hidden]{display:none}#vw .pg{min-width:680px;margin:10px 0;padding:6px}
 @media print{body>*:not(#pr){display:none!important}#pr{display:block}body{background:#fff}}
-</style><style id="pg"></style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f3b63"><link rel="apple-touch-icon" href="icon-192.png"><script src="pdf-lib.min.js"></script></head>
+</style><style id="pg"></style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f3b63"><link rel="apple-touch-icon" href="icon-192.png"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js"></head>
 <body>
 <div id="spl"><svg width="120" height="120" viewBox="0 0 100 100" aria-hidden="true"><rect x="28" y="25" width="10" height="50" fill="#fff"/><rect x="62" y="25" width="10" height="50" fill="#fff"/><rect x="38" y="47" width="24" height="6" fill="#fff"/></svg><b>HACCP</b><span>Realizzata da Geremia Saltarelli</span></div>
 <div class="top"><button id="bk" class="bk" onclick="go(null)" hidden>‹ Tutti i registri</button><h1 id="ti">HACCP · Il Castellaccio</h1></div>
@@ -62,14 +62,16 @@ const R=[
 ];
 let S={r:{},g:{},f:''},ref=null,V={id:null,m:TD.slice(0,7),d:TD.slice(8)},pre={};
 const LS='haccp-castellaccio';
-function save(){try{localStorage.setItem(LS,JSON.stringify({f:S.f}))}catch(e){}window.push&&push()}
+function save(){rstC();try{localStorage.setItem(LS,JSON.stringify({f:S.f}))}catch(e){}window.push&&push()}
 function msg(t){const m=$('#msg');m.textContent=t;m.style.display='block';clearTimeout(msg.t);msg.t=setTimeout(()=>m.style.display='none',2500)}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 function boot(){let f='';try{f=JSON.parse(localStorage.getItem(LS)||'{}').f||''}catch(e){}S={r:{},g:{},f,rc:[]};$('#app').innerHTML='<p class="st">Caricamento…</p>';setTimeout(()=>{const p=$('#spl');if(p){p.style.opacity=0;setTimeout(()=>p.remove(),500)}},1600)}
+const pdfReady=()=>window.PDFLib?Promise.resolve(true):(window._pl=window._pl||new Promise(r=>{const e=document.createElement('script');e.src='pdf-lib.min.js';e.onload=()=>r(true);e.onerror=()=>{window._pl=null;r(false)};document.head.appendChild(e)}));
+setTimeout(pdfReady,5000);
 let ED=-1,DL=null;function go(id){ED=-1;UO=-1;V.id=id;render();scrollTo(0,0)}
 function render(){const sy=window.scrollY,op=[...document.querySelectorAll('#lst details.gr[open]')].map(d=>d.dataset.k);render0();if(op.length)[...document.querySelectorAll('#lst details.gr')].forEach(d=>{if(op.includes(d.dataset.k))d.open=true});window.scrollTo(0,sy)}
 function render0(){
- const r=R.find(x=>x.id===V.id);$('#bk').hidden=!r;$('#ti').textContent=r?(r.doc?'DOC '+r.doc+' · ':'')+r.t:'HACCP · Il Castellaccio';
+ rstC(); const r=R.find(x=>x.id===V.id);$('#bk').hidden=!r;$('#ti').textContent=r?(r.doc?'DOC '+r.doc+' · ':'')+r.t:'HACCP · Il Castellaccio';
  if(!r)$('#app').innerHTML=abAl()+'<p>Scegli il registro da compilare.</p>'+R.map(x=>`<button class="row" onclick="go('${x.id}')"><b>${x.b||(x.doc?'DOC '+x.doc:'Stagionati')}</b>${E(x.t)}</button>`).join('')+'<button class="b o" onclick="trV()">Cestino ('+trN()+')</button><button class="b o" onclick="shareApp()">Condividi app</button>';
  else r.k==='g'?gridView(r):r.k==='r'?recView():r.k==='v'?sendView():listView(r)}
 const rec=(id=V.id)=>((S.g[id]||{})[V.m]||{})[V.d]||{};
@@ -189,9 +191,6 @@ const rcm=()=>(S.rc||[]).map((x,i)=>[x,i]).sort(rcSo).map(([x,i])=>`<div class="
 const rc1=()=>`<label>Ricetta salvata<select id="rc" onchange="rcs(this.value)">${rco()}</select></label><button class="b o" onclick="rmod()">Modifica questa ricetta</button><button class="b o" onclick="RE=-1;go('ric')">Nuova ricetta / elenco ricette</button><h2>Ingredienti e lotti</h2>${dlIng()}<div id="rcl">${ing('')}</div><button class="b o" onclick="addIng('')">+ Aggiungi ingrediente</button>`;
 const rc2=()=>'';
 function rref(){$('#rc').innerHTML=rco();$('#rl').innerHTML=rcm()}
-function rsv(){const n=$('#f_p').value.trim(),g=$('#f_i').value.split(/[;,\n]/).map(t=>t.trim()).filter(Boolean);
- if(!n||!g.length)return msg('Scrivi prodotto e ingredienti');
- S.rc=S.rc||[];const k=S.rc.findIndex(x=>x.n.toLowerCase()===n.toLowerCase()),q={n,ing:g};k<0?S.rc.push(q):S.rc[k]=q;save();rref();msg('Ricetta salvata')}
 function rdel(i,b){if(!b.dataset.a){b.dataset.a=1;b.textContent='Conferma?';setTimeout(()=>{b.dataset.a='';b.textContent='Elimina'},3000);return}S.rc.splice(i,1);save();rref();$('#rcl').innerHTML=''}
 const XO='<option value="x">Altro: lo scrivo a mano</option>';
 const XA='<option value="all">Mostra tutti i lotti…</option>';
@@ -250,7 +249,7 @@ const AK=[
 function alOf(t){let n=' '+nz(t)+' ';
  n=n.replace(/ noce moscata | noci moscate /g,' ').replace(/ noce di (vitello|vitella|manzo|maiale|prosciutto|spalla) /g,' ').replace(/ farina di (mais|riso|ceci|castagne|castagna|patate|saraceno|grano saraceno|tapioca|lenticchie|quinoa|miglio|amaranto|cocco) /g,' ').replace(/ latte di (cocco|riso) /g,' ');
  const f=new Set();n.trim().split(' ').forEach(w=>{if(!w)return;AK.forEach(([ex,pf],i)=>{if(ex.includes(w)||pf.some(p=>w.startsWith(p)&&!(i===7&&p==='nocciol'&&/^noccioline|^nocciolina/.test(w))))f.add(i)})});return[...f].sort((a,b)=>a-b)}
-function alProd(n,d){if(d>3)return[];const f=new Set();(S.r.prod||[]).forEach(x=>{if(x.p&&mt(x.p,n,0)){alOf(x.i).forEach(a=>f.add(a));String(x.i||'').split(/\s*,\s*/).filter(Boolean).forEach(g=>alProd(g,d+1).forEach(a=>f.add(a)))}});return[...f]}
+function alProd(n,d){if(d>3)return[];const ck=n+'|'+d,h=AP.get(ck);if(h)return h;const f=new Set();(S.r.prod||[]).forEach(x=>{if(x.p&&mt(x.p,n,0)){alOf(x.i).forEach(a=>f.add(a));String(x.i||'').split(/\s*,\s*/).filter(Boolean).forEach(g=>alProd(g,d+1).forEach(a=>f.add(a)))}});const o=[...f];AP.set(ck,o);return o}
 function alAn(txt){const parts=String(txt||'').split(/\s*,\s*/).filter(Boolean),all=new Set(),out=parts.map(p=>{const a=[...new Set([...alOf(p),...alProd(p,0)])].sort((u,v)=>u-v);a.forEach(i=>all.add(i));return a.length?p+'*':p});if(!out.length)return String(txt||'');return out.join(', ')+(all.size?' — * Allergeni: '+[...all].sort((a,b)=>a-b).map(i=>AL[i]).join(', '):'')}
 function docLot(b,d){if(!b)return'';const t=String(d||TD).split('-');return b+' del '+t[2]+'/'+t[1]+'/'+t[0].slice(2)}
 const afs=x=>x.a?(x.ad?x.a+' del '+fmt(x.ad):x.a):(x.ad?'del '+fmt(x.ad):'');
@@ -283,7 +282,6 @@ function nbCanvas(){const X=lbx(),z=nbSz(),W=Math.min(384,Math.floor(z.w)*8),H=M
  y+=6;D.forEach(t=>{g.fillText(t,pad,y);y+=s2*1.25});return c}
 const nbPk=(cmd,d)=>{d=d||[];let cs=cmd^d.length;d.forEach(b=>cs^=b);return Uint8Array.from([0x55,0x55,cmd,d.length,...d,cs&255,0xAA,0xAA])};
 const nbMd=()=>'b1';
-function nbMode(v){try{localStorage.setItem('nbm',v)}catch(e){}lbv()}
 function nbUi(){const z=nbSz();return `<div style="margin:12px 0"><img alt="anteprima" style="border:1px solid #888;max-width:100%" src="${nbCanvas().toDataURL()}"><button class="b" onclick="nbPrint()">Stampa etichetta</button><button class="b o" onclick="nbImg()">Salva come immagine</button><p class="st" id="nbst" style="text-align:left;white-space:pre-wrap;font-family:monospace;font-size:12px"></p><details><summary>Misura del rotolo</summary><div class="g2"><label>Larghezza (mm)<input type="number" value="${z.w}" onchange="nbSet('w',this.value);lbv()"></label><label>Altezza etichetta (mm)<input type="number" value="${z.h}" onchange="nbSet('h',this.value);lbv()"></label></div></details></div>`}
 async function nbImg(){const c=nbCanvas(),x=lbx(),nm='Etichetta-'+String(x.p||'prodotto').replace(/[^\w]+/g,'-')+'-'+String(x.l||'').replace(/[^\w]+/g,'-')+'.png';c.toBlob(async b=>{const f=new File([b],nm,{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:nm});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=nm;a.click()}}catch(e){if(e.name!=='AbortError')msg('Non sono riuscito a salvare l’immagine')}})}
 const nbS={dev:null,ch:null,wait:null,rows:0,fail:0};
@@ -315,7 +313,8 @@ function nlTg(c){const i=$('#f_l');if(!i)return;if(c.checked){i.value='';i.disab
 function naPre(){const p=nz($('#f_p').value);if(!p)return;const m=[...(S.r.lot||[])].reverse().find(x=>x.fo!=='Produzione aziendale'&&nz(x.p)===p);if(!m)return;const e=$('#f_na'),n=$('#f_nl');if(m.sc==='NA'&&e&&!e.checked&&!$('#f_sc').value){e.checked=true;naTg(e)}if(m.l==='NA'&&n&&!n.checked&&!$('#f_l').value){n.checked=true;nlTg(n)}}
 function naTg(c){const i=$('#f_sc');if(!i)return;if(c.checked){i.value='';i.disabled=true}else i.disabled=false}
 const foKey=t=>nz(t).split(' ').filter(Boolean).sort().join(' ');
-function canonFo(v){if(!v)return v;const k=foKey(v),c={};(S.r.lot||[]).forEach(x=>{if(x.fo&&foKey(x.fo)===k)c[x.fo]=(c[x.fo]||0)+1});const e=Object.entries(c).sort((a,b)=>b[1]-a[1]);return e.length?e[0][0]:v}
+let CF=null;const AP=new Map(),rstC=()=>{CF=null;AP.clear()};
+function canonFo(v){if(!v)return v;if(!CF){CF={};(S.r.lot||[]).forEach(x=>{if(!x.fo)return;const k=foKey(x.fo),m=CF[k]=CF[k]||{};m[x.fo]=(m[x.fo]||0)+1})}const m=CF[foKey(v)];if(!m)return v;let b=v,n=0;for(const o in m)if(m[o]>n){n=m[o];b=o}return b}
 let PL='';
 function toAbb(i){const x=(S.r.prod||[])[i];if(!x)return;pre={d:TD,p:x.p||''};PL=x.l||'';go('abb')}
 (function(){const mkb=()=>{const b=document.createElement('div');b.id='offb';b.style.cssText='position:sticky;top:0;z-index:50;background:#b45309;color:#fff;padding:6px 12px;font-size:13px;text-align:center';b.textContent='Senza connessione: puoi registrare e consultare, i dati si sincronizzano quando torna la rete.';b.hidden=navigator.onLine;document.body.prepend(b);addEventListener('online',()=>{b.hidden=true});addEventListener('offline',()=>{b.hidden=false})};document.readyState==='loading'?addEventListener('DOMContentLoaded',mkb):mkb()})();
@@ -362,15 +361,10 @@ function rsave(){const n=$('#rn').value.trim(),g=[...document.querySelectorAll('
  RE=-1;save();msg('Ricetta salvata con '+g.length+(g.length===1?' ingrediente':' ingredienti'));recView()}
 function rdel2(i,b){if(!b.dataset.a){b.dataset.a=1;b.textContent='Conferma?';setTimeout(()=>{b.dataset.a='';b.textContent='Elimina'},3000);return}S.rc.splice(i,1);RE=-1;save();recView()}
 let LB={i:0,n:1,f:'a',r:'prod'};
-function lbh(){const x=S.r.prod[LB.i],c=`<div class="lb"><b>${E(x.p)||'Prodotto'}</b><span>Lotto: ${E(x.l)}</span><span>Data: ${fmt(x.d)}</span></div>`,n=Math.max(1,Math.min(99,+LB.n||1));
- if(LB.f==='s')return{o:'70mm 37mm',m:'0',h:Array(n).fill(`<div class="lw">${c}</div>`).join('')};
- let h='';for(let k=0;k<n;k+=24)h+=`<div class="lw"><div class="lg">${Array(Math.min(24,n-k)).fill(c).join('')}</div></div>`;return{o:'A4 portrait',m:'8mm',h}}
 function lab(i){LB.r='prod';LB.i=i;lbv()}
 function labU(i,j){UO=-1;LB.r='abb';LB.i=i;LB.j=j;LB.n=1;LB.sg=LB.sg||3;LB.od=TD;lbv()}
 function labI(r,i){UO=-1;LB.j=null;LB.r=r;LB.i=i;LB.od=TD;if(r==='abb')LB.n=+((S.r.abb||[])[i]||{}).nv||1;lbv()}
 function lbv(){const v=$('#vw');v.innerHTML=`<button class="b" onclick="this.parentNode.hidden=true">Chiudi</button><label>Copie<input type="number" min="1" max="99" value="${LB.n}" onchange="LB.n=this.value"></label>${LB.r==='abb'&&LB.j!=null?`<label>Consumare entro (giorni dallo scongelamento)<input type="number" min="1" max="30" value="${LB.sg||3}" onchange="LB.sg=this.value;lbv()"></label>`:''}${(LB.r==='lot'||LB.r==='aut')?`<label>Data di apertura / travaso<input type="date" value="${LB.od||TD}" onchange="LB.od=this.value;lbv()"></label>`:''}${nbUi()}`;v.hidden=false}
-function lbp(){const s=lbh();$('#pr').innerHTML=s.h;$('#pg').textContent=`@page{size:${s.o};margin:${s.m}}`;setTimeout(()=>tp(lbd),60)}
-async function lbd(){const s=lbh(),x=S.r.prod[LB.i],z=t=>(t||'').replace(/[^\w]+/g,'-');try{const d=await claude.use('downloads');if(!d)throw 0;await d.save({filename:`Etichetta-${z(x.p)||'prodotto'}-${z(x.l)}.html`,data:`<!doctype html><meta charset="utf-8"><title>Etichetta</title><style>${PCSS}@page{size:${s.o};margin:${s.m}}body{margin:0}</style>${s.h}`});msg('Apri il file e stampa dal browser')}catch(e){msg('Download non disponibile qui')}}
 function tp(fb){let ok=0;const f=()=>ok=1;addEventListener('beforeprint',f,{once:true});try{window.print()}catch(e){}setTimeout(()=>{removeEventListener('beforeprint',f);if(!ok)fb()},900)}
 function vw(id){const v=$('#vw');v.innerHTML='<button class="b" onclick="this.parentNode.hidden=true">Chiudi</button><div style="overflow-x:auto">'+sheet(R.find(x=>x.id===id)).h+'</div>';v.hidden=false;v.scrollTop=0}
 function pr(id){const s=sheet(R.find(x=>x.id===id));$('#pr').innerHTML=s.h;$('#pg').textContent=`@page{size:A4 ${s.o};margin:8mm}`;setTimeout(()=>tp(()=>dl(id)),60)}
@@ -398,9 +392,9 @@ return`<div style="font:14px Arial,sans-serif;color:#000;background:#fff;padding
 function afV(m){if(typeof m!=='string'||!m){m=TD.slice(0,7);if(!afRows(m).length){const k=afAll().map(([y])=>(y.d||'').slice(0,7)).filter(Boolean).sort();if(k.length)m=k[k.length-1]}}AFM=m;AFDT='';afAssign(AFM);afR()}
 function afR(){const m=AFM,d=afD(),v=$('#vw');v.innerHTML=`<button class="b" onclick="$('#vw').hidden=true">Chiudi</button><button class="b o" onclick="afShare()">Condividi PDF</button><button class="b o" onclick="afPrint()">Stampa</button><label>Mese<input type="month" value="${m}" onchange="if(this.value)afV(this.value)"></label><label>Data dell’autofattura<input type="date" value="${AFDT||afLast(m)}" onchange="AFDT=this.value;afR()"></label><details style="margin:8px 0"><summary>Dati azienda e causale (si salvano)</summary><label>Ragione sociale<input value="${E(d.n)}" oninput="afSet('n',this.value)" onchange="afR()"></label><label>Indirizzo<input value="${E(d.ind)}" oninput="afSet('ind',this.value)" onchange="afR()"></label><label>P.IVA<input value="${E(d.piva)}" oninput="afSet('piva',this.value)" onchange="afR()"></label><label>Codice fiscale<input value="${E(d.cf)}" oninput="afSet('cf',this.value)" onchange="afR()"></label><label>Causale<input value="${E(d.cau)}" oninput="afSet('cau',this.value)" onchange="afR()"></label></details><p class="st" style="text-align:left">Comprende tutti i prodotti del registro Aziendale (e quelli di DOC 05 con fornitore “Produzione aziendale”) con data in questo mese. Registrazioni presenti: ${afMesi()}. Quantità, prezzo e IVA si inseriscono con Modifica sulla registrazione.</p><div style="overflow-x:auto">${afHtml(m,d)}</div>`;v.hidden=false;v.scrollTop=0}
 function afPrint(){$('#pr').innerHTML=afHtml(AFM,afD());$('#pg').textContent='@page{size:A4 portrait;margin:12mm}';setTimeout(()=>tp(()=>msg('Usa Condividi PDF')),60)}
-async function afShare(){if(!window.PDFLib)return msg('Libreria PDF non caricata: riapri l’app con la connessione attiva');let f;try{f=await afPdf(AFM,afD())}catch(e){return msg('Non sono riuscito a creare il PDF')}
+async function afShare(){if(!await pdfReady())return msg('Libreria PDF non caricata: riapri l’app con la connessione attiva');let f;try{f=await afPdf(AFM,afD())}catch(e){return msg('Non sono riuscito a creare il PDF')}
  try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'Autofattura '+afNo(AFM)});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}}catch(e){if(e.name!=='AbortError')msg('Condivisione non riuscita')}}
-async function afPdf(m,d){const {PDFDocument,StandardFonts,rgb}=PDFLib,doc=await PDFDocument.create(),F=await doc.embedFont(StandardFonts.Helvetica),Bd=await doc.embedFont(StandardFonts.HelveticaBold),W=595.28,H=841.89,M=36,CW=W-2*M,K=rgb(0,0,0),HF=rgb(.875,.906,.945),rows=afRows(m),TT=afTot(rows);let pg;
+async function afPdf(m,d){await pdfReady();const {PDFDocument,StandardFonts,rgb}=PDFLib,doc=await PDFDocument.create(),F=await doc.embedFont(StandardFonts.Helvetica),Bd=await doc.embedFont(StandardFonts.HelveticaBold),W=595.28,H=841.89,M=36,CW=W-2*M,K=rgb(0,0,0),HF=rgb(.875,.906,.945),rows=afRows(m),TT=afTot(rows);let pg;
  const T=t=>[...String(t??'').replace(/[\r\n]+/g,' ')].map(ch=>{try{F.encodeText(ch);return ch}catch(e){return'?'}}).join('');
  const rect=(a,b,w,h,fill)=>pg.drawRectangle({x:a,y:H-b-h,width:w,height:h,borderColor:K,borderWidth:.6,...(fill?{color:fill}:{})});
  const fit=(t,f,sz,w)=>{t=T(t);while(t.length>1&&f.widthOfTextAtSize(t,sz)>w)t=t.slice(0,-1);return t};
@@ -425,6 +419,7 @@ boot();
 </script><script>
 window.claude={use:async n=>n==='downloads'?{save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/html'}));a.download=filename;a.click()}}:null};
 async function mkpdf(r,name){
+ await pdfReady();
  const {PDFDocument,StandardFonts,rgb}=PDFLib,doc=await PDFDocument.create(),F=await doc.embedFont(StandardFonts.Helvetica),B=await doc.embedFont(StandardFonts.HelveticaBold);
  const land=r.o==='l',W=land?841.89:595.28,H=land?595.28:841.89,M=28,CW=W-2*M,K=rgb(0,0,0),HB=rgb(.79,.84,.9),HF=rgb(.875,.906,.945);
  const cc={},ok=c=>{if(c in cc)return cc[c];try{F.encodeText(c);cc[c]=true}catch(e){cc[c]=false}return cc[c]};
@@ -465,14 +460,14 @@ async function mkpdf(r,name){
    guide(y+8);foot()}}
  return new File([await doc.save()],name,{type:'application/pdf'})}
 async function shrMany(){const ids=Object.keys(SEL).filter(k=>SEL[k]);if(!ids.length)return msg('Scegli almeno un registro');
- if(!window.PDFLib)return msg('Libreria PDF non caricata: riapri l’app con la connessione attiva');
+ if(!await pdfReady())return msg('Libreria PDF non caricata: riapri l’app con la connessione attiva');
  msg('Preparo '+ids.length+' PDF…');const files=[],keep=V.m;PGON=true;
  try{V.m=SM;for(const id of ids){const r=R.find(x=>x.id===id);files.push(await mkpdf(r,`Castellaccio-${r.doc?'DOC'+r.doc:r.id}${r.k==='g'?'-'+SM:''}${pgSfx(r)}.pdf`))}}catch(e){V.m=keep;PGON=false;return msg('Non sono riuscito a creare i PDF')}
  V.m=keep;const used=ids.map(i=>R.find(x=>x.id===i));
  try{if(navigator.canShare&&navigator.canShare({files}))await navigator.share({files,title:'Registri HACCP'});else files.forEach(f=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()});used.forEach(pgMark);PGON=false;sendView()}
  catch(e){PGON=false;if(e.name!=='AbortError')msg('Condivisione non riuscita')}}
 async function shr(id){
- if(!window.PDFLib)return msg('Libreria PDF non caricata: riapri l’app con la connessione attiva');
+ if(!await pdfReady())return msg('Libreria PDF non caricata: riapri l’app con la connessione attiva');
  const r=R.find(x=>x.id===id);msg('Preparo il PDF…');let f;
  try{f=await mkpdf(r,`Castellaccio-${r.doc?'DOC'+r.doc:r.id}${r.k==='g'?'-'+V.m:''}${pgSfx(r)}.pdf`)}catch(e){return msg('Non sono riuscito a creare il PDF')}
  try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:r.t});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}}
@@ -486,7 +481,7 @@ import cfg from './firebase-config.js';
 const app=initializeApp(cfg),auth=getAuth(app),db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
 const cl=o=>JSON.parse(JSON.stringify(o)),uid=()=>Date.now().toString(36).padStart(9,'0')+Math.random().toString(36).slice(2,5);
 let P={r:{},g:{},rc:[]};
-const ui=()=>{if(V.id==='ric')return;const d=[...document.querySelectorAll('#app input[id^="f_"],#rcl input')].some(e=>e.type!=='date'&&e.value&&e.id!=='f_s');if(!d&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))render()};
+let uit=0;const ui=()=>{clearTimeout(uit);uit=setTimeout(ui0,80)},ui0=()=>{if(V.id==='ric')return;const d=[...document.querySelectorAll('#app input[id^="f_"],#rcl input')].some(e=>e.type!=='date'&&e.value&&e.id!=='f_s');if(!d&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))render()};
 function start(){
  onSnapshot(collection(db,'rows'),s=>{s.docs.forEach(d=>{S.r[d.id]=Object.values(d.data().m||{}).sort((a,b)=>a._id<b._id?-1:1)});P.r=cl(S.r);ui()});
  onSnapshot(collection(db,'g'),s=>{s.docs.forEach(d=>{const[i,m]=d.id.split('_');(S.g[i]=S.g[i]||{})[m]=d.data().d||{}});P.g=cl(S.g);ui()});
