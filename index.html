@@ -508,14 +508,16 @@ async function shr(id){
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,collection,onSnapshot,setDoc,deleteField} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,collection,onSnapshot,setDoc,deleteField,disableNetwork,enableNetwork} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import cfg from './firebase-config.js';
 const app=initializeApp(cfg),auth=getAuth(app),db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
 const cl=o=>JSON.parse(JSON.stringify(o)),uid=()=>Date.now().toString(36).padStart(9,'0')+Math.random().toString(36).slice(2,5);
 let P={r:{},g:{},rc:[]};
 let uit=0;const ui=()=>{clearTimeout(uit);uit=setTimeout(ui0,80)},ui0=()=>{if(V.id==='ric')return;const d=[...document.querySelectorAll('#app input[id^="f_"],#rcl input')].some(e=>e.type!=='date'&&e.value&&e.id!=='f_s');if(!d&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))render()};
+let got=0,slowT=0;
 function start(){
- onSnapshot(collection(db,'rows'),s=>{s.docs.forEach(d=>{S.r[d.id]=Object.values(d.data().m||{}).sort((a,b)=>a._id<b._id?-1:1)});P.r=cl(S.r);ui()});
+ clearTimeout(slowT);got=0;slowT=setTimeout(async()=>{if(got)return;try{await disableNetwork(db);msg('Linea lenta: apro i dati salvati sul telefono, sincronizzo dopo');setTimeout(()=>enableNetwork(db).catch(()=>{}),2500)}catch(e){}},3000);
+ onSnapshot(collection(db,'rows'),s=>{got=1;s.docs.forEach(d=>{S.r[d.id]=Object.values(d.data().m||{}).sort((a,b)=>a._id<b._id?-1:1)});P.r=cl(S.r);ui()});
  onSnapshot(collection(db,'g'),s=>{s.docs.forEach(d=>{const[i,m]=d.id.split('_');(S.g[i]=S.g[i]||{})[m]=d.data().d||{}});P.g=cl(S.g);ui()});
  onSnapshot(doc(db,'meta','rc'),d=>{S.rc=Object.values((d.data()||{}).m||{});P.rc=cl(S.rc);ui()})}
 window.push=()=>{
