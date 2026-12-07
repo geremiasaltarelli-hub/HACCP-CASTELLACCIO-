@@ -40,7 +40,7 @@ h2{font-size:15px;margin:18px 0 6px}
 <body>
 <div id="spl"><svg width="120" height="120" viewBox="0 0 100 100" aria-hidden="true"><rect x="28" y="25" width="10" height="50" fill="#fff"/><rect x="62" y="25" width="10" height="50" fill="#fff"/><rect x="38" y="47" width="24" height="6" fill="#fff"/></svg><b>HACCP</b><span>Realizzata da Geremia Saltarelli</span></div>
 <div class="top"><button id="bk" class="bk" onclick="go(null)" hidden>‹ Tutti i registri</button><h1 id="ti">HACCP · Il Castellaccio</h1></div>
-<main id="app"></main><p id="st" class="st"></p><div id="msg" class="msg"></div><div id="pr"></div><div id="vw" hidden></div>
+<main id="app"><p style="padding:20px">Apertura in corso…</p></main><p id="st" class="st"></p><div id="msg" class="msg"></div><div id="pr"></div><div id="vw" hidden></div>
 <script>
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),pad=n=>String(n).padStart(2,'0');
 const N=new Date(),TD=`${N.getFullYear()}-${pad(N.getMonth()+1)}-${pad(N.getDate())}`,fmt=d=>d==='NA'?'NA':d?d.split('-').reverse().join('/'):'';
@@ -508,10 +508,10 @@ async function shr(id){
 </script>
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import {initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,onAuthStateChanged,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,collection,onSnapshot,setDoc,deleteField,disableNetwork,enableNetwork} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import cfg from './firebase-config.js';
-const app=initializeApp(cfg),auth=getAuth(app),db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
+const app=initializeApp(cfg),auth=initializeAuth(app,{persistence:[indexedDBLocalPersistence,browserLocalPersistence]}),db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
 const cl=o=>JSON.parse(JSON.stringify(o)),uid=()=>Date.now().toString(36).padStart(9,'0')+Math.random().toString(36).slice(2,5);
 let P={r:{},g:{},rc:[]};
 let uit=0;const ui=()=>{clearTimeout(uit);uit=setTimeout(ui0,80)},ui0=()=>{if(V.id==='ric')return;const d=[...document.querySelectorAll('#app input[id^="f_"],#rcl input')].some(e=>e.type!=='date'&&e.value&&e.id!=='f_s');if(!d&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))render()};
