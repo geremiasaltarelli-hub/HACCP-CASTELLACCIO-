@@ -310,10 +310,15 @@ function nbCanvas(){const X=lbx(),z=nbSz(),W=Math.min(384,Math.floor(z.w)*8),H=M
  y+=6;D.forEach(t=>{g.fillText(t,pad,y);y+=s2*1.25});return c}
 const nbPk=(cmd,d)=>{d=d||[];let cs=cmd^d.length;d.forEach(b=>cs^=b);return Uint8Array.from([0x55,0x55,cmd,d.length,...d,cs&255,0xAA,0xAA])};
 const nbMd=()=>'b1';
-function nbUi(){const z=nbSz();return `<div style="margin:12px 0"><img alt="anteprima" style="border:1px solid #888;max-width:100%" src="${nbCanvas().toDataURL()}"><button class="b" onclick="nbPrint()">Stampa etichetta</button><button class="b o" onclick="nbImg()">Salva come immagine</button><p class="st" id="nbst" style="text-align:left;white-space:pre-wrap;font-family:monospace;font-size:12px"></p><details><summary>Misura del rotolo</summary><div class="g2"><label>Larghezza (mm)<input type="number" value="${z.w}" onchange="nbSet('w',this.value);lbv()"></label><label>Altezza etichetta (mm)<input type="number" value="${z.h}" onchange="nbSet('h',this.value);lbv()"></label></div></details></div>`}
+function nbUi(){const z=nbSz();return `<div style="margin:12px 0"><img alt="anteprima" style="border:1px solid #888;max-width:100%" src="${nbCanvas().toDataURL()}"><button class="b" onclick="nbPrint()">Stampa etichetta</button><button class="b o" onclick="nbImg()">Salva come immagine</button><p class="st" id="nbrl" style="text-align:left;white-space:pre-wrap">${E(nbRlTxt())}</p><button class="b o" onclick="nbPrint(1)">Leggi rotolo</button><p class="st" id="nbst" style="text-align:left;white-space:pre-wrap;font-family:monospace;font-size:12px"></p><details><summary>Misura del rotolo</summary><div class="g2"><label>Etichette nel rotolo nuovo<input id="nbtot" type="number" value="${nbRc().tot||''}"></label><button class="b o" onclick="nbNew()">Rotolo nuovo</button></div><div class="g2"><label>Larghezza (mm)<input type="number" value="${z.w}" onchange="nbSet('w',this.value);lbv()"></label><label>Altezza etichetta (mm)<input type="number" value="${z.h}" onchange="nbSet('h',this.value);lbv()"></label></div></details></div>`}
 async function nbImg(){const c=nbCanvas(),x=lbx(),nm='Etichetta-'+String(x.p||'prodotto').replace(/[^\w]+/g,'-')+'-'+String(x.l||'').replace(/[^\w]+/g,'-')+'.png';c.toBlob(async b=>{const f=new File([b],nm,{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:nm});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=nm;a.click()}}catch(e){if(e.name!=='AbortError')msg('Non sono riuscito a salvare l’immagine')}})}
+function nbRc(){try{return JSON.parse(localStorage.getItem('nbrc')||'{}')}catch(e){return{}}}
+function nbRcSet(o){try{localStorage.setItem('nbrc',JSON.stringify(Object.assign(nbRc(),o)))}catch(e){}}
+function nbRlTxt(){const c=nbRc(),a=[];if(c.chip)a.push((c.chip.tot-c.chip.used<=20?'⚠ ':'')+'Chip del rotolo: restano '+(c.chip.tot-c.chip.used)+' etichette su '+c.chip.tot+' (letto il '+fmt(c.chip.d)+')');if(c.tot){a.push((c.left<=20?'⚠ ':'')+'Contatore: restano '+c.left+' etichette su '+c.tot)}return a.join('\n')||'Rotolo: imposta le etichette del rotolo nuovo qui sotto, oppure premi “Leggi rotolo”'}
+function nbRlUp(){const e=$('#nbrl');if(e)e.textContent=nbRlTxt()}
+function nbNew(){const v=+$('#nbtot').value;if(!(v>0))return msg('Scrivi quante etichette ha il rotolo');nbRcSet({tot:v,left:v});nbRlUp();msg('Contatore azzerato: rotolo nuovo da '+v+' etichette')}
 const nbS={dev:null,ch:null,wait:null,rows:0,fail:0};
-async function nbPrint(){
+async function nbPrint(only){
  if(!navigator.bluetooth)return msg('Il Bluetooth del browser non c’è: apri l’app con Chrome su Android');
  const nbPick=async()=>{const d=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[NB.sv]});try{localStorage.setItem('nbid',d.id)}catch(e){}return d},nbL=d=>d.addEventListener('gattserverdisconnected',()=>{nbS.ch=null});
  let dev=nbS.dev;if(!dev&&navigator.bluetooth.getDevices){try{const ds=await navigator.bluetooth.getDevices(),sid=localStorage.getItem('nbid');dev=ds.find(d=>d.id===sid)||ds.find(d=>/^(B1|NIIMBOT)/i.test(d.name||''))||null;if(dev){nbS.dev=dev;nbS.rem=1;nbL(dev)}}catch(e){dev=null}}
@@ -326,6 +331,9 @@ async function nbPrint(){
   const need=async(c1,d,nome)=>{const r=await cmd(c1,d,nome);if(!r)throw new Error('La stampante non risponde ('+nome+')');return r};
   const c=nbCanvas(),W=c.width,H=c.height,px=c.getContext('2d').getImageData(0,0,W,H).data,n=Math.max(1,Math.min(99,+LB.n||1));
   await cmd(0xDC,[1],'coperchio e rotolo',0,26);
+  const rf=async()=>{const r=await cmd(0x1A,[1],'chip rotolo',0,40);if(!r||r.length<10)return 0;try{const p=r.slice(4,4+r[3]);let i=8,bl=p[i++];i+=bl;const sl2=p[i++];i+=sl2;const tot=p[i]*256+p[i+1],used=p[i+2]*256+p[i+3];if(p.length>=i+4&&tot>0&&tot<5000&&used<=tot){nbRcSet({chip:{tot,used,d:new Date().toISOString().slice(0,10)}});nbRlUp();return 1}}catch(e){}lg.push('chip non letto: '+hx(r.slice(2,Math.min(r.length-3,40))));return 0};
+  const rok=await rf();
+  if(only){st(rok?'✓ Rotolo letto':'Non riesco a leggere il chip del rotolo (forse non ha il chip). Uso il contatore.\n\n'+lg.join('\n'));return}
   let fine=false;for(let k=1;k<=n;k++){st('Stampo '+k+' di '+n+'…');
    await need(0x21,[3],'densità');await need(0x23,[1],'tipo etichetta');
    if(md==='b1'){await need(0x01,[0,1,0,0,0,0,0],'avvio (1 pagina)');await need(0x03,[1],'pagina');await need(0x13,[H>>8,H&255,W>>8,W&255,0,1],'misura')}
@@ -335,6 +343,7 @@ async function nbPrint(){
    await need(0xE3,[1],'fine pagina');
    fine=false;for(let t=0;t<60;t++){const r=await cmd(0xA3,[1],'stato',1);if(r&&r.length>9){const pg=r[4]*256+r[5],a1=r[6],a2=r[7];if(t%10===0||pg>=1)lg.push('stato: pagine '+pg+', stampa '+a1+'%, avanzamento '+a2+'% (righe ricevute: '+nbS.rows+')');if(pg>=1||a1>=100){fine=true;break}}await sl(250)}
    for(let t=0;t<40;t++){const r=await cmd(0xF3,[1],'fine stampa');if(r&&r[4]===1)break;await sl(150)}}
+  if(fine){const c0=nbRc();if(c0.tot)nbRcSet({left:Math.max(0,c0.left-n)});await rf();nbRlUp()}
   st(fine?'✓ Etichetta stampata. Stampante collegata: la prossima parte subito.':'Etichetta ricevuta ('+nbS.rows+' righe), ma la stampante NON ha avviato la stampa. Controlla rotolo e coperchio e riprova.');
  }catch(e){nbS.ch=null;nbS.fail=(nbS.fail||0)+1;try{dev.gatt.disconnect()}catch(x){}if(nbS.fail>=2)nbS.dev=null;st('Non è andata: '+(e&&e.message?e.message:e)+'. Riprova, oppure usa “Salva come immagine”.');}}
 function nlTg(c){const i=$('#f_l');if(!i)return;if(c.checked){i.value='';i.disabled=true}else i.disabled=false}
