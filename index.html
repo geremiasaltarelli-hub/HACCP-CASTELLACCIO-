@@ -534,10 +534,13 @@ window.push=()=>{
  const up={};for(const k in cur)if(JSON.stringify(cur[k])!==JSON.stringify(old[k]))up[k]=cur[k];for(const k in old)if(!cur[k])up[k]=deleteField();
  if(Object.keys(up).length)setDoc(doc(db,'meta','rc'),{m:up},{merge:true});
  P={r:cl(S.r),g:cl(S.g),rc:cl(S.rc||[])}};
-window.logout=()=>signOut(auth).then(()=>location.reload());
+window.logout=()=>{try{localStorage.setItem('hli','0')}catch(e){}signOut(auth).then(()=>location.reload())};
 window.dologin=()=>signInWithEmailAndPassword(auth,$('#le').value.trim(),$('#lp').value).catch(()=>msg('Email o password non corretti'));
+let began=0,hli='';try{hli=localStorage.getItem('hli')}catch(e){}
+const begin=()=>{if(began)return;began=1;$('#st').innerHTML='Dati condivisi tra tutti i dispositivi · <a href="#" onclick="logout();return false">Esci</a>';start();render()};
+if(hli==='1')begin();
 onAuthStateChanged(auth,u=>{
- if(u){$('#st').innerHTML='Dati condivisi tra tutti i dispositivi · <a href="#" onclick="logout();return false">Esci</a>';start();render()}
- else $('#app').innerHTML='<h2>Accedi</h2><label>Email<input id="le" type="email" autocomplete="username"></label><label>Password<input id="lp" type="password" autocomplete="current-password"></label><button class="b" onclick="dologin()">Entra</button>'});
+ if(u){try{localStorage.setItem('hli','1')}catch(e){}begin()}
+ else{try{localStorage.setItem('hli','0')}catch(e){}if(began){location.reload();return}$('#app').innerHTML='<h2>Accedi</h2><label>Email<input id="le" type="email" autocomplete="username"></label><label>Password<input id="lp" type="password" autocomplete="current-password"></label><button class="b" onclick="dologin()">Entra</button>'}});
 </script>
 </body></html>
