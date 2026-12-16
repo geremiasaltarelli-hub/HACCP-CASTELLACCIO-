@@ -72,7 +72,7 @@ let ED=-1,DL=null;function go(id){ED=-1;UO=-1;V.id=id;render();scrollTo(0,0)}
 function render(){const sy=window.scrollY,op=[...document.querySelectorAll('#lst details.gr[open]')].map(d=>d.dataset.k);render0();if(op.length)[...document.querySelectorAll('#lst details.gr')].forEach(d=>{if(op.includes(d.dataset.k))d.open=true});window.scrollTo(0,sy)}
 function render0(){
  rstC(); const r=R.find(x=>x.id===V.id);$('#bk').hidden=!r;$('#ti').textContent=r?(r.doc?'DOC '+r.doc+' · ':'')+r.t:'HACCP · Il Castellaccio';
- if(!r)$('#app').innerHTML=abAl()+'<p>Scegli il registro da compilare.</p>'+R.map(x=>`<button class="row" onclick="go('${x.id}')"><b>${x.b||(x.doc?'DOC '+x.doc:'Stagionati')}</b>${E(x.t)}</button>`).join('')+'<button class="b o" onclick="invV()">Inventario frigo e freezer</button><button class="b o" onclick="trV()">Cestino ('+trN()+')</button><button class="b o" onclick="shareApp()">Condividi app</button>';
+ if(!r)$('#app').innerHTML=abAl()+'<p>Scegli il registro da compilare.</p>'+R.map(x=>`<button class="row" onclick="go('${x.id}')"><b>${x.b||(x.doc?'DOC '+x.doc:'Stagionati')}</b>${E(x.t)}</button>`).join('')+'<button class="b o" onclick="invV()">Inventario frigo e freezer</button><button class="b o" onclick="trV()">Cestino ('+trN()+')</button><button class="b o" onclick="shareApp()">Condividi app</button><button class="b o" onclick="updApp()">Aggiorna app (versione '+VER+')</button>';
  else r.k==='g'?gridView(r):r.k==='r'?recView():r.k==='v'?sendView():listView(r)}
 const rec=(id=V.id)=>((S.g[id]||{})[V.m]||{})[V.d]||{};
 const bad=(k,v)=>v!==undefined&&v!==''&&!isNaN(v)&&(k==='FR1'?+v>-15:+v>6);
@@ -503,6 +503,8 @@ async function afPdf(m,d){await pdfReady();const {PDFDocument,StandardFonts,rgb}
  L.forEach(([t,v],i)=>{cell(M+CW-250,y,160,20,t,{b:i===L.length-1});cell(M+CW-90,y,90,20,v,{r:1,b:i===L.length-1});y+=20});
  y+=30;txt('Firma: '+(S.f||'')+'  ________________',M,y,F,10);
  const by=await doc.save();return new File([by],'Autofattura-'+m+'.pdf',{type:'application/pdf'})}
+const VER='16/12 14:40';
+async function updApp(){msg('Aggiorno…');try{const rg=await navigator.serviceWorker.getRegistrations();for(const r of rg)await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.reload()}
 function shareApp(){const u=location.href.split('#')[0],t='App HACCP Il Castellaccio: apri il link, accedi con email e password e installala dal menu del browser.';
  if(navigator.share)navigator.share({title:'HACCP Il Castellaccio',text:t,url:u}).catch(()=>{});
  else window.open('https://wa.me/?text='+encodeURIComponent(t+' '+u),'_blank')}
