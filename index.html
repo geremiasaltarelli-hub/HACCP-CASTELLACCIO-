@@ -357,13 +357,13 @@ function nbCanvas(){const X=lbx(),z=nbSz(),W=Math.min(384,Math.floor(z.w)*8),H=M
  const wr=(t,s)=>{g.font='bold '+s+'px '+F;const o=[];let l='';for(const w of String(t).split(' ')){const tt=l?l+' '+w:w;if(g.measureText(tt).width<=maxW)l=tt;else{if(l)o.push(l);l=w}}o.push(l);return o};
  for(;;){lines=wr(X.p||'Prodotto',sz);if(lines.length<=2&&lines.every(l=>g.measureText(l).width<=maxW))break;if(sz<=16)break;sz-=2}
  let y=pad;g.font='bold '+sz+'px '+F;lines.slice(0,2).forEach(l=>{g.fillText(l,pad,y);y+=sz*1.1});
- const D=X.lines;let s2=Math.max(14,Math.min(34,Math.floor((H-y-pad-6)/(D.length*1.25))));
+ const nN=Math.max(1,Math.min(99,+LB.n||1)),D=X.lines.concat(LB.num&&nN>1?[(LB.cn||'Busta')+' '+(LB.k||1)+' di '+nN]:[]);let s2=Math.max(14,Math.min(34,Math.floor((H-y-pad-6)/(D.length*1.25))));
  for(;;){g.font=s2+'px '+F;if(D.every(t=>g.measureText(t).width<=maxW)||s2<=12)break;s2-=1}
  y+=6;D.forEach(t=>{g.fillText(t,pad,y);y+=s2*1.25});return c}
 const nbPk=(cmd,d)=>{d=d||[];let cs=cmd^d.length;d.forEach(b=>cs^=b);return Uint8Array.from([0x55,0x55,cmd,d.length,...d,cs&255,0xAA,0xAA])};
 const nbMd=()=>'b1';
 function nbUi(){const z=nbSz();return `<div style="margin:12px 0"><img alt="anteprima" style="border:1px solid #888;max-width:100%" src="${nbCanvas().toDataURL()}"><button class="b" onclick="nbPrint()">Stampa etichetta</button><button class="b o" onclick="nbImg()">Salva come immagine</button><p class="st" id="nbrl" style="text-align:left;white-space:pre-wrap">${E(nbRlTxt())}</p><button class="b o" onclick="nbPrint(1)">Leggi rotolo</button><p class="st" id="nbst" style="text-align:left;white-space:pre-wrap;font-family:monospace;font-size:12px"></p><details><summary>Misura del rotolo</summary><div class="g2"><label>Etichette nel rotolo nuovo<input id="nbtot" type="number" value="${nbRc().tot||''}"></label><button class="b o" onclick="nbNew()">Rotolo nuovo</button></div><div class="g2"><label>Larghezza (mm)<input type="number" value="${z.w}" onchange="nbSet('w',this.value);lbv()"></label><label>Altezza etichetta (mm)<input type="number" value="${z.h}" onchange="nbSet('h',this.value);lbv()"></label></div></details></div>`}
-async function nbImg(){const c=nbCanvas(),x=lbx(),nm='Etichetta-'+String(x.p||'prodotto').replace(/[^\w]+/g,'-')+'-'+String(x.l||'').replace(/[^\w]+/g,'-')+'.png';c.toBlob(async b=>{const f=new File([b],nm,{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:nm});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=nm;a.click()}}catch(e){if(e.name!=='AbortError')msg('Non sono riuscito a salvare l’immagine')}})}
+async function nbImg(){LB.k=0;const c=nbCanvas(),x=lbx(),nm='Etichetta-'+String(x.p||'prodotto').replace(/[^\w]+/g,'-')+'-'+String(x.l||'').replace(/[^\w]+/g,'-')+'.png';c.toBlob(async b=>{const f=new File([b],nm,{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:nm});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=nm;a.click()}}catch(e){if(e.name!=='AbortError')msg('Non sono riuscito a salvare l’immagine')}})}
 function nbRc(){try{return JSON.parse(localStorage.getItem('nbrc')||'{}')}catch(e){return{}}}
 function nbRcSet(o){try{localStorage.setItem('nbrc',JSON.stringify(Object.assign(nbRc(),o)))}catch(e){}}
 function nbRlTxt(){const c=nbRc(),a=[];if(c.chip)a.push((c.chip.tot-c.chip.used<=20?'⚠ ':'')+'Chip del rotolo: restano '+(c.chip.tot-c.chip.used)+' etichette su '+c.chip.tot+' (letto il '+fmt(c.chip.d)+')');if(c.tot){a.push((c.left<=20?'⚠ ':'')+'Contatore: restano '+c.left+' etichette su '+c.tot)}return a.join('\n')||'Rotolo: imposta le etichette del rotolo nuovo qui sotto, oppure premi “Leggi rotolo”'}
@@ -381,12 +381,12 @@ async function nbPrint(only){
   const send=async b=>{for(let o=0;o<b.length;o+=20)await wr(b.slice(o,o+20))};
   const cmd=async(c,d,nome,q,L)=>{const p=new Promise(r=>{nbS.wait=r;setTimeout(()=>r(null),2500)});await send(nbPk(c,d));const r=await p;nbS.wait=null;if(!q)lg.push('0x'+c.toString(16)+' '+nome+' → '+(r?hx(r.slice(2,Math.min(r.length-3,L||16))):'nessuna risposta'));return r};
   const need=async(c1,d,nome)=>{const r=await cmd(c1,d,nome);if(!r)throw new Error('La stampante non risponde ('+nome+')');return r};
-  const c=nbCanvas(),W=c.width,H=c.height,px=c.getContext('2d').getImageData(0,0,W,H).data,n=Math.max(1,Math.min(99,+LB.n||1));
+  let c=nbCanvas();const W=c.width,H=c.height,n=Math.max(1,Math.min(99,+LB.n||1));let px=c.getContext('2d').getImageData(0,0,W,H).data;
   await cmd(0xDC,[1],'coperchio e rotolo',0,26);
   const rf=async()=>{const r=await cmd(0x1A,[1],'chip rotolo',0,40);if(!r||r.length<10)return 0;try{const p=r.slice(4,4+r[3]);let i=8,bl=p[i++];i+=bl;const sl2=p[i++];i+=sl2;const tot=p[i]*256+p[i+1],used=p[i+2]*256+p[i+3];if(p.length>=i+4&&tot>0&&tot<5000&&used<=tot){nbRcSet({chip:{tot,used,d:new Date().toISOString().slice(0,10)}});nbRlUp();return 1}}catch(e){}lg.push('chip non letto: '+hx(r.slice(2,Math.min(r.length-3,40))));return 0};
   const rok=await rf();
   if(only){st(rok?'✓ Rotolo letto':'Non riesco a leggere il chip del rotolo (forse non ha il chip). Uso il contatore.\n\n'+lg.join('\n'));return}
-  let fine=false;for(let k=1;k<=n;k++){st('Stampo '+k+' di '+n+'…');
+  let fine=false;for(let k=1;k<=n;k++){st('Stampo '+k+' di '+n+'…');if(LB.num&&n>1){LB.k=k;c=nbCanvas();px=c.getContext('2d').getImageData(0,0,W,H).data}
    await need(0x21,[3],'densità');await need(0x23,[1],'tipo etichetta');
    if(md==='b1'){await need(0x01,[0,1,0,0,0,0,0],'avvio (1 pagina)');await need(0x03,[1],'pagina');await need(0x13,[H>>8,H&255,W>>8,W&255,0,1],'misura')}
    else{await need(0x01,[1],'avvio');await need(0x03,[1],'pagina');await need(0x13,[H>>8,H&255,W>>8,W&255],'misura')}
@@ -459,7 +459,7 @@ let LB={i:0,n:1,f:'a',r:'prod'};
 function lab(i){LB.r='prod';LB.i=i;lbv()}
 function labU(i,j){UO=-1;LB.r='abb';LB.i=i;LB.j=j;LB.n=1;LB.sg=LB.sg||3;LB.od=TD;lbv()}
 function labI(r,i){UO=-1;LB.j=null;LB.r=r;LB.i=i;LB.od=TD;if(r==='abb')LB.n=+((S.r.abb||[])[i]||{}).nv||1;lbv()}
-function lbv(){const v=$('#vw');v.innerHTML=`<button class="b" onclick="this.parentNode.hidden=true">Chiudi</button><label>Copie<input type="number" min="1" max="99" value="${LB.n}" onchange="LB.n=this.value"></label>${LB.r==='abb'&&LB.j!=null?`<label>Consumare entro (giorni dallo scongelamento)<input type="number" min="1" max="30" value="${LB.sg||3}" onchange="LB.sg=this.value;lbv()"></label>`:''}${(LB.r==='lot'||LB.r==='aut')?`<label>Data di apertura / travaso<input type="date" value="${LB.od||TD}" onchange="LB.od=this.value;lbv()"></label>`:''}${nbUi()}`;v.hidden=false}
+function lbv(){LB.k=0;const v=$('#vw');v.innerHTML=`<button class="b" onclick="this.parentNode.hidden=true">Chiudi</button><label>Copie<input type="number" min="1" max="99" value="${LB.n}" onchange="LB.n=this.value;lbv()"></label>${+LB.n>1?`<label class="ck"><input type="checkbox" ${LB.num?'checked':''} onchange="LB.num=this.checked;lbv()">Numera le copie (1 di ${LB.n}, 2 di ${LB.n}…)</label>${LB.num?`<label>Contenitore<select onchange="LB.cn=this.value;lbv()">${['Busta','Scatola','Vaschetta','Sacchetto'].map(o=>`<option${(LB.cn||'Busta')===o?' selected':''}>${o}</option>`).join('')}</select></label>`:''}`:''}${LB.r==='abb'&&LB.j!=null?`<label>Consumare entro (giorni dallo scongelamento)<input type="number" min="1" max="30" value="${LB.sg||3}" onchange="LB.sg=this.value;lbv()"></label>`:''}${(LB.r==='lot'||LB.r==='aut')?`<label>Data di apertura / travaso<input type="date" value="${LB.od||TD}" onchange="LB.od=this.value;lbv()"></label>`:''}${nbUi()}`;v.hidden=false}
 function tp(fb){let ok=0;const f=()=>ok=1;addEventListener('beforeprint',f,{once:true});try{window.print()}catch(e){}setTimeout(()=>{removeEventListener('beforeprint',f);if(!ok)fb()},900)}
 function vw(id){const v=$('#vw');v.innerHTML='<button class="b" onclick="this.parentNode.hidden=true">Chiudi</button><div style="overflow-x:auto">'+sheet(R.find(x=>x.id===id)).h+'</div>';v.hidden=false;v.scrollTop=0}
 function pr(id){const s=sheet(R.find(x=>x.id===id));$('#pr').innerHTML=s.h;$('#pg').textContent=`@page{size:A4 ${s.o};margin:8mm}`;setTimeout(()=>tp(()=>dl(id)),60)}
@@ -507,7 +507,7 @@ async function afPdf(m,d){await pdfReady();const {PDFDocument,StandardFonts,rgb}
  L.forEach(([t,v],i)=>{cell(M+CW-250,y,160,20,t,{b:i===L.length-1});cell(M+CW-90,y,90,20,v,{r:1,b:i===L.length-1});y+=20});
  y+=30;txt('Firma: '+(S.f||'')+'  ________________',M,y,F,10);
  const by=await doc.save();return new File([by],'Autofattura-'+m+'.pdf',{type:'application/pdf'})}
-const VER='16/12 18:40';
+const VER='19/12 12:30';
 async function updApp(){msg('Aggiorno…');try{const rg=await navigator.serviceWorker.getRegistrations();for(const r of rg)await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.reload()}
 function shareApp(){const u=location.href.split('#')[0],t='App HACCP Il Castellaccio: apri il link, accedi con email e password e installala dal menu del browser.';
  if(navigator.share)navigator.share({title:'HACCP Il Castellaccio',text:t,url:u}).catch(()=>{});
